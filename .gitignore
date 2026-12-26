@@ -12,3 +12,6 @@ local.properties
 *.hap
 *.log
 .impeccable/review/
+.cxx/
+.clangd
+.clang-tidy
