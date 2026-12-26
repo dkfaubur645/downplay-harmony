@@ -1,0 +1,52 @@
+{
+  "color": [
+    {
+      "name": "bg",
+      "value": "#F5F5F5"
+    },
+    {
+      "name": "surface",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "control",
+      "value": "#EAEAEA"
+    },
+    {
+      "name": "ink",
+      "value": "#191919"
+    },
+    {
+      "name": "muted",
+      "value": "#585858"
+    },
+    {
+      "name": "accent",
+      "value": "#FF9548"
+    },
+    {
+      "name": "onAccent",
+      "value": "#211407"
+    },
+    {
+      "name": "active",
+      "value": "#A03B00"
+    },
+    {
+      "name": "mint",
+      "value": "#006A47"
+    },
+    {
+      "name": "error",
+      "value": "#AA1A25"
+    },
+    {
+      "name": "video",
+      "value": "#101010"
+    },
+    {
+      "name": "overlay",
+      "value": "#FFFFFF"
+    }
+  ]
+}

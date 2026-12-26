@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.wonder.downplay",
+    "vendor": "wonder",
+    "versionCode": 2,
+    "versionName": "1.0.0",
+    "icon": "$media:icon",
+    "label": "$string:name"
+  }
+}
