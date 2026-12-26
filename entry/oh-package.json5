@@ -1,1 +1,1 @@
-{"name":"entry","version":"1.0.0","dependencies":{}}
+{"name":"entry","version":"1.0.0","dependencies":{"libdownplaymux.so":"file:./src/main/cpp/types/libdownplaymux"}}

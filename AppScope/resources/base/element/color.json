@@ -2,7 +2,7 @@
   "color": [
     {
       "name": "bg",
-      "value": "#F5F5F5"
+      "value": "#F9F9F7"
     },
     {
       "name": "surface",
@@ -10,35 +10,35 @@
     },
     {
       "name": "control",
-      "value": "#EAEAEA"
+      "value": "#F0EFEC"
     },
     {
       "name": "ink",
-      "value": "#191919"
+      "value": "#131313"
     },
     {
       "name": "muted",
-      "value": "#585858"
+      "value": "#7B7974"
     },
     {
       "name": "accent",
-      "value": "#FF9548"
+      "value": "#D97757"
     },
     {
       "name": "onAccent",
-      "value": "#211407"
+      "value": "#FFFFFF"
     },
     {
       "name": "active",
-      "value": "#A03B00"
+      "value": "#C6613F"
     },
     {
       "name": "mint",
-      "value": "#006A47"
+      "value": "#3F7A2E"
     },
     {
       "name": "error",
-      "value": "#AA1A25"
+      "value": "#C0392F"
     },
     {
       "name": "video",
@@ -47,6 +47,22 @@
     {
       "name": "overlay",
       "value": "#FFFFFF"
+    },
+    {
+      "name": "chip",
+      "value": "#F6F6F4"
+    },
+    {
+      "name": "selected",
+      "value": "#E7E6E1"
+    },
+    {
+      "name": "border",
+      "value": "#1C1E1E1D"
+    },
+    {
+      "name": "text2",
+      "value": "#383835"
     }
   ]
 }

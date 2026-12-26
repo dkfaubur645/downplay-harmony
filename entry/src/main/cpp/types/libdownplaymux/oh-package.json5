@@ -1,0 +1,6 @@
+{
+  "name": "libdownplaymux.so",
+  "types": "./index.d.ts",
+  "version": "1.0.0",
+  "description": "Native video and audio track remuxer for DownPlay."
+}
