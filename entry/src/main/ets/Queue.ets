@@ -101,7 +101,7 @@ export async function enqueue(ctx: common.UIAbilityContext, clip: Clip, jobs: Jo
   job.path = ctx.filesDir + '/downplay-' + Date.now() + (clip.audioOnly ? '.m4a' : '.mp4')
   hilog.info(domain, tag, 'enqueue site=%{public}s vhost=%{public}s ahost=%{public}s',
     clip.site, hostOf(clip.url), clip.audio ? hostOf(clip.audio) : '')
-  if (clip.site === 'B 站' || clip.site === 'X') {
+  if (clip.site === 'B 站' || clip.site === 'X' || clip.site === '小红书') {
     pools.set(job.path, {
       v: clip.urls && clip.urls.length ? clip.urls.slice() : [clip.url],
       a: clip.audio ? (clip.audioUrls && clip.audioUrls.length ? clip.audioUrls.slice() : [clip.audio]) : [],

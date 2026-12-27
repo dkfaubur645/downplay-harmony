@@ -171,7 +171,7 @@ export const weiboInfoScript = `(() => {
 })()`
 
 async function probe(site: string, url: string): Promise<number> {
-  if (!allowedMedia(site, url)) throw new Error('视频地址不属于原站')
+  if (!allowedMedia(site, url)) throw new Error('视频地址不属于原站（' + hostOf(url) + '）')
   const r = await get(url, true, true, site)
   if (!mp4(new Uint8Array(r.result as ArrayBuffer))) throw new Error('返回的内容不是 MP4')
   const h = r.header as Record<string, string>

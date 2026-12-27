@@ -381,7 +381,7 @@ export function allowedMedia(site: string, url: string): boolean {
   if (site === 'X') return /^https:\/\/video\.twimg\.com\/[^?#]+\.mp4(\?|$)/i.test(url)
   if (site === '微博') return /^https:\/\/[\w.-]+\.weibocdn\.com\/[^?#]+\.mp4(\?|$)/i.test(url)
   if (site === '快手') return /^https:\/\/[\w.-]+\.(?:kwaicdn\.com|currylb\.cn|gifshow\.com|ksapisrv\.com|kwimgs\.com)\//i.test(url)
-  if (site === '小红书') return /^https:\/\/[\w.-]+\.xhscdn\.com\//i.test(url)
+  if (site === '小红书') return /^https:\/\/[\w.-]+\.(?:xhscdn|rednotecdn)\.com\//i.test(url)
   return false
 }
 
