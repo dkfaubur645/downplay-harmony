@@ -133,7 +133,10 @@ struct Index {
         if (terminal(job)) continue
         const old = job.state
         const bytes = job.bytes
-        await refresh(job, this.ctx)
+        await refresh(job, this.ctx, () => {
+          this.jobs = this.jobs.slice()
+          if (!this.saving) save(this.ctx.filesDir, this.jobs)
+        })
         if (old !== job.state) persist = true
         if (bytes !== job.bytes) changed = true
       }

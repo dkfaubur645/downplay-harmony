@@ -101,7 +101,7 @@ export async function enqueue(ctx: common.UIAbilityContext, clip: Clip, jobs: Jo
   job.path = ctx.filesDir + '/downplay-' + Date.now() + (clip.audioOnly ? '.m4a' : '.mp4')
   hilog.info(domain, tag, 'enqueue site=%{public}s vhost=%{public}s ahost=%{public}s',
     clip.site, hostOf(clip.url), clip.audio ? hostOf(clip.audio) : '')
-  if (clip.site === 'B 站') {
+  if (clip.site === 'B 站' || clip.site === 'X') {
     pools.set(job.path, {
       v: clip.urls && clip.urls.length ? clip.urls.slice() : [clip.url],
       a: clip.audio ? (clip.audioUrls && clip.audioUrls.length ? clip.audioUrls.slice() : [clip.audio]) : [],
@@ -236,10 +236,11 @@ async function downloadAny(urls: string[], dest: string, site: string,
   throw lastErr
 }
 
-async function startDirect(job: Job, pool: TrackPool): Promise<void> {
+async function startDirect(job: Job, pool: TrackPool, onChange?: () => void): Promise<void> {
   pool.direct = true
   job.state = '下载中'
   job.bytes = 0
+  if (onChange) onChange()
   try {
     if (job.id) await request.agent.remove(job.id).catch(() => {})
     if (job.aid) await request.agent.remove(job.aid).catch(() => {})
@@ -273,10 +274,11 @@ async function startDirect(job: Job, pool: TrackPool): Promise<void> {
   } finally {
     pool.direct = false
     if (terminal(job)) pools.delete(job.path)
+    if (onChange) onChange()
   }
 }
 
-async function recoverBili(ctx: common.UIAbilityContext | undefined, job: Job): Promise<boolean> {
+async function recover(ctx: common.UIAbilityContext | undefined, job: Job, onChange?: () => void): Promise<boolean> {
   const pool = pools.get(job.path)
   if (!pool || pool.direct) return false
   if (ctx && pool.agentRetries < 1 && (pool.v.length > 1 || pool.a.length > 1)) {
@@ -306,17 +308,18 @@ async function recoverBili(ctx: common.UIAbilityContext | undefined, job: Job): 
       job.bytes = 0
       job.state = '重试中'
       hilog.info(domain, tag, 'retry-agent vhost=%{public}s ahost=%{public}s', hostOf(vUrl), aUrl ? hostOf(aUrl) : '')
+      if (onChange) onChange()
       return true
     } catch (e) {
       hilog.info(domain, tag, 'retry-agent failed: %{public}s', (e as Error).message)
     }
   }
   hilog.info(domain, tag, 'fallback-direct site=%{public}s', job.site)
-  startDirect(job, pool)
+  startDirect(job, pool, onChange)
   return true
 }
 
-async function refreshSplit(job: Job, ctx?: common.UIAbilityContext): Promise<void> {
+async function refreshSplit(job: Job, ctx?: common.UIAbilityContext, onChange?: () => void): Promise<void> {
   try {
     const video = (await request.agent.show(job.id)).progress
     const audio = (await request.agent.show(job.aid)).progress
@@ -328,7 +331,7 @@ async function refreshSplit(job: Job, ctx?: common.UIAbilityContext): Promise<vo
       if (size > 0 && onDisk !== size) job.state = '下载失败'
       else await merge(job)
     } else if (failed(video.state) || failed(audio.state)) {
-      if (await recoverBili(ctx, job)) return
+      if (await recover(ctx, job, onChange)) return
       job.state = '下载失败'
     } else if (video.state === request.agent.State.PAUSED || audio.state === request.agent.State.PAUSED) {
       job.state = '已暂停'
@@ -345,10 +348,10 @@ async function refreshSplit(job: Job, ctx?: common.UIAbilityContext): Promise<vo
   }
 }
 
-export async function refresh(job: Job, ctx?: common.UIAbilityContext): Promise<void> {
+export async function refresh(job: Job, ctx?: common.UIAbilityContext, onChange?: () => void): Promise<void> {
   if (terminal(job) || pools.get(job.path)?.direct) return
   if (job.split) {
-    await refreshSplit(job, ctx)
+    await refreshSplit(job, ctx, onChange)
     return
   }
   try {
@@ -356,14 +359,17 @@ export async function refresh(job: Job, ctx?: common.UIAbilityContext): Promise<
     job.bytes = p.processed
     if (p.sizes.length && p.sizes[0] > 0) job.size = p.sizes[0]
     switch (p.state) {
-      case request.agent.State.COMPLETED: verify(job); break
+      case request.agent.State.COMPLETED:
+        verify(job)
+        if (job.state !== '已完成' && job.bytes <= 16 && await recover(ctx, job, onChange)) return
+        break
       case request.agent.State.PAUSED: job.state = '已暂停'; break
       case request.agent.State.RUNNING: job.state = '下载中'; break
       case request.agent.State.RETRYING: job.state = '重试中'; break
       case request.agent.State.STOPPED:
       case request.agent.State.FAILED:
       case request.agent.State.REMOVED:
-        if (await recoverBili(ctx, job)) return
+        if (await recover(ctx, job, onChange)) return
         job.state = '下载失败'
         break
       case request.agent.State.INITIALIZED: job.state = '待启动'; break
