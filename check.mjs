@@ -37,9 +37,12 @@ assert(!mp4(Buffer.from('<html>error</html>')))
 const share = 'https://v.kuaishou.com/8qK8zL'
 const noteId = '65f0'.repeat(6)
 const noteUrl = 'https://www.xiaohongshu.com/explore/' + noteId
+const rnUrl = 'https://www.rednote.com/explore/' + noteId
 assert.equal(siteOf(source(share)), '快手')
 assert.equal(source(noteUrl + '?xsec_token=abc'), noteUrl + '?xsec_token=abc')
 assert.throws(() => source(noteUrl))
+assert.equal(siteOf(source(rnUrl + '?xsec_token=abc')), '小红书')
+assert.throws(() => source(rnUrl))
 assert.equal(siteOf(source('https://weibo.com/tv/show/1034:5215778040119348')), '微博')
 assert(allowedMedia('微博', 'https://f.video.weibocdn.com/o0/demo.mp4?Expires=1'))
 assert(!allowedMedia('微博', 'https://evil.example/demo.mp4'))
@@ -68,6 +71,7 @@ const inspect = (url, window, document = {}) => {
 const stream = { h264: [{ masterUrl: 'a', width: 720, height: 1280 }], h265: [{ masterUrl: 'b', width: 720, height: 1280 }] }
 const note = { video: { media: { stream } } }
 assert.equal(inspect(noteUrl, { __INITIAL_STATE__: { note: { noteDetailMap: { [noteId]: { note } } } } })[0].codec, 'H.265')
+assert.equal(inspect(rnUrl, { __INITIAL_STATE__: { note: { noteDetailMap: { other: { note } } } } })[0].codec, 'H.265')
 const play_addr = { url_list: ['https://aweme.snssdk.com/aweme/v1/playwm/?id=1&ratio=720p&line=0'] }
 const videoInfoRes = { item_list: [{ video: { play_addr } }] }
 const dy = inspect('https://www.douyin.com/', { _ROUTER_DATA: { loaderData: { demo: { videoInfoRes } } } },
@@ -134,6 +138,7 @@ assert(ovCand.indexOf('https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/2.m4s
   ovCand.indexOf('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/2.m4s?sig=b'))
 assert(ovCand[ovCand.length - 1].includes('mcdn.bilivideo.cn'))
 assert(!idxSource.includes('YouTube'))
+assert(idxSource.includes('登录后重试') && idxSource.includes('H.265'))
 const queueSource = readFileSync(new URL('./entry/src/main/ets/Queue.ets', import.meta.url), 'utf8')
 assert(queueSource.includes("clip.site === 'X'") && queueSource.includes('onChange'))
 assert(queueSource.includes('fallback-direct'))

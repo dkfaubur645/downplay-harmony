@@ -108,7 +108,7 @@ export function source(text: string): string {
   const ks = value.match(/^https:\/\/(?:v\.kuaishou(?:app)?\.com\/(?:s\/)?[\w-]+|www\.kuaishou\.com\/(?:short-video|f)\/[\w-]+|m\.gifshow\.com\/fw\/photo\/[\w-]+)/i)
   if (ks) return ks[0].replace('www.kuaishou.com/short-video/', 'm.gifshow.com/fw/photo/')
   if (/^https:\/\/(?:www\.)?xhslink\.(?:com|cn)\/[\w/-]+/i.test(value)) return value
-  if (/^https:\/\/(?:www\.|m\.)?xiaohongshu\.com\/(?:explore|discovery\/item)\/[\da-f]{24}\b/i.test(value)) {
+  if (/^https:\/\/(?:www\.|m\.)?(?:xiaohongshu|rednote)\.com\/(?:explore|discovery\/item)\/[\da-f]{24}\b/i.test(value)) {
     if (!/[?&]xsec_token=[^&#\s]+/.test(value)) throw new Error('请重新分享小红书笔记，保留完整链接中的 xsec_token')
     return value
   }
@@ -369,7 +369,7 @@ export function sizeText(bytes: number): string {
 export function siteOf(value: string): string {
   const host = value.split('/')[2] || ''
   if (/kuaishou|gifshow/i.test(host)) return '快手'
-  if (/xiaohongshu|xhslink/i.test(host)) return '小红书'
+  if (/xiaohongshu|xhslink|rednote/i.test(host)) return '小红书'
   if (/weibo/i.test(host)) return '微博'
   if (/douyin/i.test(host)) return '抖音'
   if (host === 'x.com') return 'X'

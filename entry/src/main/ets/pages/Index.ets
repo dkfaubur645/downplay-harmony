@@ -300,7 +300,7 @@ struct Index {
       let data: string = ''
       try {
         const page = this.controller.getUrl()
-        if (site === '小红书' && value.includes('xiaohongshu.com/') &&
+        if (site === '小红书' && (value.includes('xiaohongshu.com/') || value.includes('rednote.com/')) &&
           !page.includes(value.split('?')[0].split('/').pop() || '')) continue
         data = await this.controller.runJavaScript(inspectPage)
       } catch (e) {
@@ -716,7 +716,7 @@ struct Index {
               .onChange((on: boolean) => { this.withDanmaku = on })
           }.width('100%').height(60).padding(12).backgroundColor($r('app.color.surface')).borderRadius(16)
         } else if (this.page === '新手帮助') {
-          Text('支持 B 站、抖音、快手、小红书、微博和 X。小红书请保留完整分享链接。X 原站解析失败时会向 FxTwitter 查询公开帖号。\n\n点首页右下角的粘贴按钮直接解析，或输入链接后点向上箭头。核对解析结果后，点「全部下载」。\n\n点首页右上角查看进度。下载完成后，从侧栏的「最近下载」或视频分区打开视频。')
+          Text('支持 B 站、抖音、快手、小红书、微博和 X。小红书请保留完整分享链接（含 xsec_token），解析时可在内置网页扫码并点「登录后重试」解锁 H.265，或直接点「使用当前画质」。X 原站解析失败时会向 FxTwitter 查询公开帖号。\n\n点首页右下角的粘贴按钮直接解析，或输入链接后点向上箭头。核对解析结果后，点「全部下载」。\n\n点首页右上角查看进度。下载完成后，从侧栏的「最近下载」或视频分区打开视频。')
             .width('100%').fontSize(17).lineHeight(28).fontColor($r('app.color.text2')).padding(10)
         } else if (!this.visibleJobs().length) {
           Text(this.page === '搜索' ? '没有匹配的下载记录' : this.page === '下载' ? '还没有下载任务' : '暂无下载记录')

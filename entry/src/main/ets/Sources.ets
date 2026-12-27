@@ -354,9 +354,10 @@ export const inspectPage = `(() => {
     return result(videos.filter(v => v.videoWidth).map(v => ({url:v.src,title:item.desc || title || '抖音视频',
       w:v.videoWidth,h:v.videoHeight})).sort((a,b) => b.w*b.h - a.w*a.h))
   }
-  if (host.endsWith('.xiaohongshu.com')) {
+  if (host.endsWith('.xiaohongshu.com') || host.endsWith('.rednote.com')) {
     const id = path.split('/').filter(Boolean).pop()
-    const note = window.__INITIAL_STATE__?.note?.noteDetailMap?.[id]?.note
+    const map = window.__INITIAL_STATE__?.note?.noteDetailMap || {}
+    const note = map[id]?.note || Object.values(map).find(x => x?.note?.video)?.note
     const stream = note?.video?.media?.stream
     if (!stream) return null
     return result(['h265','hevc','h264'].flatMap(key => (stream[key] || []).flatMap(f =>
