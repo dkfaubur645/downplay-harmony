@@ -6,7 +6,7 @@ HarmonyOS 原生视频下载与本地弹幕播放客户端，采用 ArkUI / ArkT
 
 ## 功能概览
 
-- **多站点解析与下载**：支持 B 站、抖音、小红书（含 `rednote.com` 重定向与 `rednotecdn.com` 媒体域名）、X 等站点链接解析、画质选择与后台下载队列。
+- **多站点解析与下载**：支持 B 站、抖音、快手、小红书（含 `rednote.com` 重定向与 `rednotecdn.com` 媒体域名）、微博、X 等 6 站链接解析、画质选择与后台下载队列（不包含 YouTube 下载）。
 - **B 站扫码登录与清晰度解锁**：内置扫码登录流程以获取更高画质（如 1080P / 4K）；小红书支持在内置 ArkWeb 网页登录后重试解析。
 - **原生混流与离线播放**：集成 `entry/src/main/cpp`（`libdownplaymux`）处理音视频合流，支持本地离线播放与 B 站弹幕展示。
 - **明暗主题与自适应布局**：跟随系统深浅色切换，适配单列与宽屏视图。
@@ -17,6 +17,17 @@ HarmonyOS 原生视频下载与本地弹幕播放客户端，采用 ArkUI / ArkT
 - `entry/src/main/ets/`：ArkTS 主逻辑（`Model.ets`、`Sources.ets`、`Queue.ets`、`Login.ets`、`Qr.ets`、`Player.ets`、`pages/Index.ets`）。
 - `entry/src/main/cpp/`：NAPI C++ 原生混流器源码与类型声明（`libdownplaymux`）。
 - `check.mjs`：离线契约与回归自检脚本。
+
+## 下载与安装
+
+前往 [Releases](https://github.com/wonderhate/downplay-harmony/releases/latest) 下载最新签名安装包（`DownPlay-Harmony-1.0.0-signed.hap`）。
+
+- 应用独立运行，无需电脑端或自建后端。
+- **未上架华为应用市场**，需在手机开启「开发者模式」后通过 `hdc` 或本地侧载安装：
+
+```bash
+hdc install -r DownPlay-Harmony-1.0.0-signed.hap
+```
 
 ## 构建与校验
 
