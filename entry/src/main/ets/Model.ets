@@ -156,6 +156,16 @@ export function isCompleteStream(written: number, expectedTotal: number, head: U
   return written > 16 && (expectedTotal <= 0 || written === expectedTotal) && isMediaHead(head)
 }
 
+export function needsRangeHost(url: string): boolean {
+  const h = hostOf(url).toLowerCase()
+  return h.endsWith('.bilivideo.com') || h.endsWith('.bilivideo.cn') || h.endsWith('.akamaized.net')
+}
+
+export function shouldRetryWithRange(site: string, statusCode: number, sentRange: boolean, resumeOffset: number): boolean {
+  if (sentRange || resumeOffset > 0) return false
+  return statusCode === 567 || (statusCode === 403 && site === 'B 站')
+}
+
 interface Part { cid: number; part: string }
 interface Info { title: string; pic: string; pages: Part[] }
 interface Segment { url: string; size: number; backup_url?: string[] }
@@ -203,13 +213,13 @@ export function hostOf(url: string): string {
 
 export function biliCandidates(candidates: string[]): string[] {
   const isBili = (s: string): boolean =>
-    /^https:\/\/[a-z0-9.-]+\.(bilivideo\.(com|cn)|bilibili\.com|acgvideo\.com)(?::443)?\//i.test(s)
+    /^https:\/\/(?:[a-z0-9.-]+\.(?:bilivideo\.(?:com|cn)|bilibili\.com|acgvideo\.com)|upos-[a-z0-9-]+\.akamaized\.net)(?::443)?\//i.test(s)
   const isMountain = (s: string): boolean =>
     /^https:\/\/[a-z0-9.-]+\.edge\.mountaintoys\.cn:4483\//i.test(s)
   const isPcdn = (s: string): boolean =>
     /^https:\/\/[a-z0-9.-]+\.(?:mcdn\.bilivideo\.(?:com|cn)|szbdyd\.com|edge\.mountaintoys\.cn)(?::\d+)?\//i.test(s)
   const isOverseas = (s: string): boolean =>
-    /^https:\/\/[a-z0-9.-]*ov\.bilivideo\.(?:com|cn)(?::\d+)?\//i.test(s)
+    /^https:\/\/(?:[a-z0-9.-]*ov\.bilivideo\.(?:com|cn)|upos-[a-z0-9-]+\.akamaized\.net)(?::\d+)?\//i.test(s)
   const allowed = candidates.filter((s: string) => isBili(s) || isMountain(s))
   const domestic = allowed.filter((s: string) => isBili(s) && !isPcdn(s) && !isOverseas(s))
   const overseas = allowed.filter((s: string) => isBili(s) && !isPcdn(s) && isOverseas(s))

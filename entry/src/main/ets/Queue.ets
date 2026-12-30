@@ -4,7 +4,7 @@ import { fileIo as fs } from '@kit.CoreFileKit'
 import { common } from '@kit.AbilityKit'
 import { hilog } from '@kit.PerformanceAnalysisKit'
 import mux from 'libdownplaymux.so'
-import { Clip, mp4, isMediaHead, isCompleteStream, parseContentRangeStart, parseContentRangeTotal, hostOf } from './Model'
+import { Clip, mp4, isMediaHead, isCompleteStream, parseContentRangeStart, parseContentRangeTotal, needsRangeHost, shouldRetryWithRange, hostOf } from './Model'
 import { comments, headers } from './Sources'
 
 const tag = 'DPLogin'
@@ -219,15 +219,19 @@ async function merge(job: Job): Promise<void> {
     job.bytes = bytes
     job.size = bytes
     job.state = '已完成'
+    let cleaned = 0
     for (const p of [job.vpath, job.apath]) {
       try {
-        if (p && fs.accessSync(p)) fs.unlinkSync(p)
+        if (p && fs.accessSync(p)) {
+          fs.unlinkSync(p)
+          cleaned++
+        }
       } catch (cleanupErr) {
         hilog.warn(domain, tag, 'cleanup track failed: %{public}s', (cleanupErr as Error).message)
       }
     }
-    hilog.info(domain, tag, 'merged video=%{public}s frames=%{public}d audio=%{public}s frames=%{public}d bytes=%{public}d',
-      result.videoMime, result.videoFrames, result.audioMime, result.audioFrames, bytes)
+    hilog.info(domain, tag, 'merged video=%{public}s frames=%{public}d audio=%{public}s frames=%{public}d bytes=%{public}d cleaned=%{public}d',
+      result.videoMime, result.videoFrames, result.audioMime, result.audioFrames, bytes, cleaned)
   } catch (e) {
     job.state = '合并失败'
     hilog.error(domain, tag, 'merge failed: %{public}s', (e as Error).message)
@@ -250,12 +254,14 @@ async function downloadStream(url: string, dest: string, site: string,
   let written = 0
   let expectedTotal = 0
   let head = new Uint8Array(0)
+  let forceRange = needsRangeHost(url)
   if (fs.accessSync(dest)) fs.unlinkSync(dest)
   const maxAttempts = 3
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const resumeOffset = written > 0 && expectedTotal > 0 && written < expectedTotal ? written : 0
+    const sendRange = resumeOffset > 0 || forceRange
     const reqHeaders = headers(site)
-    if (resumeOffset > 0) {
+    if (sendRange) {
       reqHeaders['Range'] = 'bytes=' + resumeOffset + '-'
     }
     const client = http.createHttp()
@@ -315,15 +321,23 @@ async function downloadStream(url: string, dest: string, site: string,
       code = await client.requestInStream(url, {
         header: reqHeaders, usingCache: false, connectTimeout: 10000, readTimeout: 60000
       })
-      hilog.info(domain, tag, 'direct host=%{public}s attempt=%{public}d code=%{public}d bytes=%{public}d expected=%{public}d',
-        hostOf(url), attempt + 1, code, written, expectedTotal)
+      hilog.info(domain, tag, 'direct host=%{public}s attempt=%{public}d code=%{public}d range=%{public}s bytes=%{public}d expected=%{public}d',
+        hostOf(url), attempt + 1, code, sendRange ? reqHeaders['Range'] : '', written, expectedTotal)
+      if (shouldRetryWithRange(site, code, sendRange, resumeOffset) && attempt < maxAttempts - 1) {
+        forceRange = true
+        written = 0
+        expectedTotal = 0
+        head = new Uint8Array(0)
+        hilog.info(domain, tag, 'direct range-fallback host=%{public}s code=%{public}d', hostOf(url), code)
+        continue
+      }
       if (code !== 200 && code !== 206) throw new Error('HTTP ' + code)
       if (written > 0 && expectedTotal > 0 && written < expectedTotal && attempt < maxAttempts - 1) {
         continue
       }
       break
     } catch (e) {
-      if (written > 0 && expectedTotal > 0 && written < expectedTotal && attempt < maxAttempts - 1) {
+      if ((code === 0 || code === 200 || code === 206) && written > 0 && expectedTotal > 0 && written < expectedTotal && attempt < maxAttempts - 1) {
         hilog.info(domain, tag, 'direct resume host=%{public}s offset=%{public}d/%{public}d', hostOf(url), written, expectedTotal)
         continue
       }

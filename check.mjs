@@ -9,7 +9,7 @@ const load = async (name) => {
   const code = readFileSync(new URL('./entry/src/main/ets/' + name, import.meta.url), 'utf8')
   return import('data:text/javascript,' + encodeURIComponent(stripTypeScriptTypes(code)))
 }
-const { filterJobs, applySelection, source, siteOf, allowedMedia, kuaishou, biliClip, dashClip, cues, mp4, isMediaHead, parseContentRangeStart, parseContentRangeTotal, isCompleteStream, isDouyinMedia, cookiePairs, queryPairs, hostOf, biliCandidates } = await load('Model.ets')
+const { filterJobs, applySelection, source, siteOf, allowedMedia, kuaishou, biliClip, dashClip, cues, mp4, isMediaHead, parseContentRangeStart, parseContentRangeTotal, isCompleteStream, needsRangeHost, shouldRetryWithRange, isDouyinMedia, cookiePairs, queryPairs, hostOf, biliCandidates } = await load('Model.ets')
 const { qr } = await load('Qr.ets')
 
 const bilibili = { title: 'Demo', site: 'B 站', state: '已完成' }
@@ -131,14 +131,19 @@ assert(!cand.some((u) => u.includes('evil.example')))
 assert(cand[cand.length - 1].includes('mcdn.bilivideo.cn'))
 const idxSource = readFileSync(new URL('./entry/src/main/ets/pages/Index.ets', import.meta.url), 'utf8')
 assert(idxSource.includes('interactive || i <'))
-// Overseas *ov.bilivideo.com mirrors rank after domestic official mirrors and before PCDN.
+// Overseas *ov.bilivideo.com and upos-*.akamaized.net mirrors rank after domestic official mirrors and before PCDN.
 const ovCand = biliCandidates([
   'https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/2.m4s?sig=b',
+  'https://upos-hz-mirrorakam.akamaized.net/upgcxcode/3.m4s?sig=c',
+  'https://evil.akamaized.net/upgcxcode/3.m4s?sig=c',
   'https://xy999.mcdn.bilivideo.cn/upgcxcode/2.m4s?sig=b'
 ])
 assert.equal(ovCand[0], 'https://upos-sz-mirrorcos.bilivideo.com/upgcxcode/2.m4s?sig=b')
 assert(ovCand.indexOf('https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/2.m4s?sig=b') >
   ovCand.indexOf('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/2.m4s?sig=b'))
+assert(ovCand.indexOf('https://upos-hz-mirrorakam.akamaized.net/upgcxcode/3.m4s?sig=c') >
+  ovCand.indexOf('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/2.m4s?sig=b'))
+assert(!ovCand.some((u) => u.includes('evil.akamaized.net')))
 assert(ovCand[ovCand.length - 1].includes('mcdn.bilivideo.cn'))
 assert(!idxSource.includes('YouTube'))
 assert(idxSource.includes('登录后重试') && idxSource.includes('H.265'))
@@ -151,6 +156,27 @@ assert(queueSource.includes('fallback-direct'))
 assert(queueSource.includes('isCompleteStream') && queueSource.includes('isValidTrack'))
 assert(queueSource.includes('fs.unlinkSync(p)') && queueSource.includes('export async function retryMerge'))
 assert(!queueSource.includes('job.bytes <= 16 && await recover'))
+assert(queueSource.includes('needsRangeHost') && queueSource.includes('shouldRetryWithRange'))
+assert(queueSource.includes('direct range-fallback'))
+assert(queueSource.includes('(code === 0 || code === 200 || code === 206)'))
+assert(needsRangeHost('https://upos-sz-mirrorcosov.bilivideo.com/a.m4s'))
+assert(needsRangeHost('https://UPOS-SZ-MIRRORCOS.BILIVIDEO.CN:443/a.m4s'))
+assert(needsRangeHost('https://upos-hz-mirrorakam.akamaized.net/a.m4s'))
+assert(!needsRangeHost('https://bilivideo.com.example.org/a.m4s'))
+assert(!needsRangeHost('https://akamaized.net.example.org/a.m4s'))
+assert(!needsRangeHost('https://v.douyinvod.com/a.mp4'))
+assert(!needsRangeHost('https://video.twimg.com/a.mp4'))
+assert(!needsRangeHost('https://example.org/a.mp4'))
+assert(shouldRetryWithRange('B 站', 567, false, 0))
+assert(shouldRetryWithRange('抖音', 567, false, 0))
+assert(shouldRetryWithRange('B 站', 403, false, 0))
+assert(!shouldRetryWithRange('抖音', 403, false, 0))
+assert(!shouldRetryWithRange('X', 403, false, 0))
+assert(!shouldRetryWithRange('B 站', 567, true, 0))
+assert(!shouldRetryWithRange('B 站', 403, true, 0))
+assert(!shouldRetryWithRange('B 站', 567, false, 1024))
+assert(!shouldRetryWithRange('B 站', 404, false, 0))
+assert(!shouldRetryWithRange('B 站', 500, false, 0))
 const muxSource = readFileSync(new URL('./entry/src/main/cpp/napi_init.cpp', import.meta.url), 'utf8')
 assert(muxSource.includes('unlink(outputPath.c_str())') && muxSource.includes('MAX_SAMPLE_BUFFER_BYTES'))
 // Direct stream completeness & media header checks (reject truncated, empty, HTML error pages).
