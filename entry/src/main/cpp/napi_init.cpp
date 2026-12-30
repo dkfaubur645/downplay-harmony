@@ -20,6 +20,7 @@ namespace {
 
 constexpr int32_t VIDEO_BUFFER_BYTES = 32 * 1024 * 1024;
 constexpr int32_t AUDIO_BUFFER_BYTES = 4 * 1024 * 1024;
+constexpr int32_t MAX_SAMPLE_BUFFER_BYTES = 128 * 1024 * 1024;
 
 struct RemuxResult {
     bool ok = false;
@@ -55,8 +56,14 @@ bool readNext(Track &track, OH_AVDemuxer *demuxer, std::string &error) {
         OH_AVErrCode code = OH_AVDemuxer_ReadSampleBuffer(demuxer, track.in, track.buffer);
         if (code == AV_ERR_NO_MEMORY) {
             const int32_t capacity = OH_AVBuffer_GetCapacity(track.buffer);
+            if (capacity <= 0 || capacity >= MAX_SAMPLE_BUFFER_BYTES) {
+                error = "sample buffer exceeds maximum size";
+                return false;
+            }
+            const int32_t nextCapacity = capacity > MAX_SAMPLE_BUFFER_BYTES / 4
+                ? MAX_SAMPLE_BUFFER_BYTES : capacity * 4;
             OH_AVBuffer_Destroy(track.buffer);
-            track.buffer = OH_AVBuffer_Create(capacity * 4);
+            track.buffer = OH_AVBuffer_Create(nextCapacity);
             if (track.buffer == nullptr) {
                 error = "cannot allocate a larger sample buffer";
                 return false;
@@ -276,6 +283,9 @@ RemuxResult remux(const std::string &videoPath, const std::string &audioPath, co
     }
     if (outputFd >= 0) {
         close(outputFd);
+    }
+    if (!result.ok && !outputPath.empty()) {
+        unlink(outputPath.c_str());
     }
     if (videoFd >= 0) {
         close(videoFd);

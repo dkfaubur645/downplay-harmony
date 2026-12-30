@@ -9,7 +9,7 @@ const load = async (name) => {
   const code = readFileSync(new URL('./entry/src/main/ets/' + name, import.meta.url), 'utf8')
   return import('data:text/javascript,' + encodeURIComponent(stripTypeScriptTypes(code)))
 }
-const { filterJobs, applySelection, source, siteOf, allowedMedia, kuaishou, biliClip, dashClip, cues, mp4, isDouyinMedia, cookiePairs, queryPairs, hostOf, biliCandidates } = await load('Model.ets')
+const { filterJobs, applySelection, source, siteOf, allowedMedia, kuaishou, biliClip, dashClip, cues, mp4, isMediaHead, parseContentRangeStart, parseContentRangeTotal, isCompleteStream, isDouyinMedia, cookiePairs, queryPairs, hostOf, biliCandidates } = await load('Model.ets')
 const { qr } = await load('Qr.ets')
 
 const bilibili = { title: 'Demo', site: 'B 站', state: '已完成' }
@@ -142,9 +142,34 @@ assert(ovCand.indexOf('https://upos-sz-mirrorcosov.bilivideo.com/upgcxcode/2.m4s
 assert(ovCand[ovCand.length - 1].includes('mcdn.bilivideo.cn'))
 assert(!idxSource.includes('YouTube'))
 assert(idxSource.includes('登录后重试') && idxSource.includes('H.265'))
+assert(idxSource.includes('重试合并') && idxSource.includes('retryMerge'))
+assert(idxSource.includes('if (!clip.share) clip.share = value'))
 const queueSource = readFileSync(new URL('./entry/src/main/ets/Queue.ets', import.meta.url), 'utf8')
-assert(queueSource.includes("clip.site === 'X'") && queueSource.includes("clip.site === '小红书'") && queueSource.includes('onChange'))
+assert(!queueSource.includes("if (clip.site === 'B 站' || clip.site === 'X' || clip.site === '小红书')"))
+assert(queueSource.includes('pools.set(job.path,'))
 assert(queueSource.includes('fallback-direct'))
+assert(queueSource.includes('isCompleteStream') && queueSource.includes('isValidTrack'))
+assert(queueSource.includes('fs.unlinkSync(p)') && queueSource.includes('export async function retryMerge'))
+assert(!queueSource.includes('job.bytes <= 16 && await recover'))
+const muxSource = readFileSync(new URL('./entry/src/main/cpp/napi_init.cpp', import.meta.url), 'utf8')
+assert(muxSource.includes('unlink(outputPath.c_str())') && muxSource.includes('MAX_SAMPLE_BUFFER_BYTES'))
+// Direct stream completeness & media header checks (reject truncated, empty, HTML error pages).
+const ftypHead = Buffer.from('0000ftypisom00000000')
+const stypHead = Buffer.from('0000stypmsdh00000000')
+const htmlHead = Buffer.from('<html>403 Forbidden</html>')
+assert(isMediaHead(ftypHead) && isMediaHead(stypHead) && !isMediaHead(htmlHead))
+assert.equal(parseContentRangeStart('bytes 1024-2047/4096'), 1024)
+assert.equal(parseContentRangeStart('bytes 0-511/*'), 0)
+assert.equal(parseContentRangeStart('invalid'), -1)
+assert.equal(parseContentRangeTotal('bytes 0-511/4096'), 4096)
+assert.equal(parseContentRangeTotal('bytes 0-511/*'), 0)
+assert(isCompleteStream(4096, 4096, ftypHead))
+assert(isCompleteStream(4096, 4096, stypHead))
+assert(isCompleteStream(1024, 0, ftypHead))
+assert(!isCompleteStream(2048, 4096, ftypHead)) // truncated stream
+assert(!isCompleteStream(0, 0, new Uint8Array(0))) // empty response
+assert(!isCompleteStream(16, 16, ftypHead)) // too small
+assert(!isCompleteStream(4096, 4096, htmlHead)) // error page
 const merged = dashClip(info, part, split, 80)
 assert.equal(merged.qn, 80)
 assert.equal(merged.quality, '1080P · 1920×1080')

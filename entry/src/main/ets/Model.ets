@@ -133,6 +133,29 @@ export function mp4(bytes: Uint8Array): boolean {
   return bytes.length >= 12 && bytes[4] === 102 && bytes[5] === 116 && bytes[6] === 121 && bytes[7] === 112
 }
 
+export function isMediaHead(bytes: Uint8Array): boolean {
+  if (mp4(bytes)) return true
+  return bytes.length >= 12 && bytes[4] === 115 && bytes[5] === 116 && bytes[6] === 121 && bytes[7] === 112
+}
+
+export function parseContentRangeStart(header: string): number {
+  const m = header.match(/bytes\s+(\d+)-\d+\/(?:\d+|\*)/i)
+  if (!m) return -1
+  const n = Number(m[1])
+  return Number.isFinite(n) && n >= 0 ? n : -1
+}
+
+export function parseContentRangeTotal(header: string): number {
+  const m = header.match(/bytes\s+\d+-\d+\/(\d+)/i)
+  if (!m) return 0
+  const n = Number(m[1])
+  return Number.isFinite(n) && n > 0 ? n : 0
+}
+
+export function isCompleteStream(written: number, expectedTotal: number, head: Uint8Array): boolean {
+  return written > 16 && (expectedTotal <= 0 || written === expectedTotal) && isMediaHead(head)
+}
+
 interface Part { cid: number; part: string }
 interface Info { title: string; pic: string; pages: Part[] }
 interface Segment { url: string; size: number; backup_url?: string[] }

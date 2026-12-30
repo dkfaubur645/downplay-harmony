@@ -5,7 +5,7 @@ import { LengthMetrics } from '@kit.ArkUI'
 import { hilog } from '@kit.PerformanceAnalysisKit'
 import { Clip, VideoOption, AudioOption, applySelection, filterJobs, source, siteOf, sizeText, allowedMedia } from '../Model'
 import { inspectPage, Metadata, PageInfo, weiboInfoScript, mobile, desk, resolveBili, resolveKuaishou, resolveCandidates, resolveFx } from '../Sources'
-import { Job, discard, enqueue, refresh, restore, save, terminal, toggle } from '../Queue'
+import { Job, discard, enqueue, refresh, restore, retryMerge, save, terminal, toggle } from '../Queue'
 import { Player } from '../Player'
 import { Account, EXPIRED, SCANNED, current, logout, nav, poll, start } from '../Login'
 import { qr } from '../Qr'
@@ -368,6 +368,7 @@ struct Index {
       const clip = site === 'B 站' ? await resolveBili(value, this.split) :
         site === '快手' ? await resolveKuaishou(value, expected) : await this.capture(value, site, seq)
       if (seq === this.sequence) {
+        if (!clip.share) clip.share = value
         this.link = ''
         this.resetSelection(clip)
         this.preview = clip
@@ -415,7 +416,22 @@ struct Index {
 
   private action(job: Job): void {
     if (job.state === '已完成') this.playing = job
-    else if (terminal(job) || job.state === '状态未知') {
+    else if (job.state === '合并失败') {
+      retryMerge(job, () => {
+        this.jobs = this.jobs.slice()
+        if (!this.saving) save(this.ctx.filesDir, this.jobs)
+      }).then((started: boolean) => {
+        if (!started) {
+          this.go('首页')
+          if (job.share && !this.busy) {
+            this.link = job.share
+            this.parse(job.photoId)
+          }
+        }
+      }).catch(() => {
+        this.error = '重试合并失败，请重新解析'
+      })
+    } else if (terminal(job) || job.state === '状态未知') {
       this.go('首页')
       if (job.share && !this.busy) {
         this.link = job.share
@@ -802,7 +818,8 @@ struct Index {
               secondaryButton: { value: '删除', fontColor: $r('app.color.error'), action: () => this.remove(item) } })
           })
         Button(item.state === '已完成' ? '播放' : item.state === '已暂停' ? '继续' :
-          item.state === '待启动' ? '启动' : terminal(item) || item.state === '状态未知' ? '重新解析' : '暂停')
+          item.state === '待启动' ? '启动' : item.state === '合并失败' ? '重试合并' :
+          terminal(item) || item.state === '状态未知' ? '重新解析' : '暂停')
           .height(42).type(ButtonType.Normal).borderRadius(21).fontSize(16)
           .backgroundColor(item.state === '已完成' ? $r('app.color.ink') : $r('app.color.control'))
           .fontColor(item.state === '已完成' ? $r('app.color.bg') : $r('app.color.ink'))
